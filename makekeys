@@ -41,20 +41,23 @@ if [ $DOEC -eq 1 ]; then
 				HOME=/dev/null dwk-$ARCH-etch/openssl ecparam -name $curve -genkey -noout \
 				>$ODIR/$pid-nornd-old.key
 			# re-encode with modern openssl
-			openssl ec -in $ODIR/$pid-nornd-old.key -out $ODIR/$pid-nornd-old.key.reenc
-			mv $ODIR/$pid-nornd-old.key.reenc $ODIR/$pid-nornd-old.key
+			if openssl ec -in $ODIR/$pid-nornd-old.key -out $ODIR/$pid-nornd-old.key.reenc; then
+				mv $ODIR/$pid-nornd-old.key.reenc $ODIR/$pid-nornd-old.key
+			fi
 
 			LD_PRELOAD=$PWDP/getpidbin/getpid$ARCH.so LD_LIBRARY_PATH=$PWDP/dwk-$ARCH-lenny/ \
 				HOME=/dev/null dwk-$ARCH-lenny/openssl ecparam -name $curve -genkey -noout \
 				>$ODIR/$pid-nornd-new.key
-			openssl ec -in $ODIR/$pid-nornd-new.key -out $ODIR/$pid-nornd-new.key.reenc
-			mv $ODIR/$pid-nornd-new.key.reenc $ODIR/$pid-nornd-new.key
+			if openssl ec -in $ODIR/$pid-nornd-new.key -out $ODIR/$pid-nornd-new.key.reenc; then
+				mv $ODIR/$pid-nornd-new.key.reenc $ODIR/$pid-nornd-new.key
+			fi
 
 			LD_PRELOAD=$PWDP/getpidbin/getpid$ARCH.so LD_LIBRARY_PATH=$PWDP/dwk-$ARCH-lenny/ \
 				HOME=$DOTRNDHOME dwk-$ARCH-lenny/openssl ecparam -name $curve -genkey -noout \
 				>$ODIR/$pid-rnd.key
-			openssl ec -in $ODIR/$pid-rnd.key -out $ODIR/$pid-rnd.key.reenc
-			mv $ODIR/$pid-rnd.key.reenc $ODIR/$pid-rnd.key
+			if openssl ec -in $ODIR/$pid-rnd.key -out $ODIR/$pid-rnd.key.reenc; then
+				mv $ODIR/$pid-rnd.key.reenc $ODIR/$pid-rnd.key
+			fi
 
 		done
 	done
