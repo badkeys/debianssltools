@@ -1,16 +1,18 @@
 #!/bin/bash
+# SPDX-License-Identifier: BSD-2-Clause
 set -euo pipefail
 
 # creates keys with Debian OpenSSL bug, you need to run
 # fetchdwk first to get the binaries and libs.
 
-# one of alpha arm hppa i386 ia64 m68k mips mipsel powerpc s390 sparc
+# one of alpha amd64 arm hppa i386 ia64 m68k mips mipsel powerpc s390 sparc
 ARCH=amd64
 # should be be32, le32 or le64
 ADIR=le64
 
 ALLBITS="1024 2048"
 
+DOEC=1
 DOSSL=1
 DOSSH=1
 DODSA=1
@@ -26,6 +28,37 @@ fi
 DOTRNDHOME=$(mktemp -d)
 dd if=/dev/urandom of=$DOTRNDHOME/.rnd bs=1024 count=1
 PWDP=$(pwd)
+
+# Common NIST curves
+CURVES="prime256v1 secp384r1 secp521r1"
+if [ $DOEC -eq 1 ]; then
+	for curve in $CURVES; do
+		ODIR=o/$curve/ssl/$ADIR/
+		mkdir -p $ODIR
+		for pid in $PIDS; do
+
+			LD_PRELOAD=$PWDP/getpidbin/getpid$ARCH.so LD_LIBRARY_PATH=$PWDP/dwk-$ARCH-etch/ \
+				HOME=/dev/null dwk-$ARCH-etch/openssl ecparam -name $curve -genkey -noout \
+				>$ODIR/$pid-nornd-old.key
+			# re-encode with modern openssl
+			openssl ec -in $ODIR/$pid-nornd-old.key -out $ODIR/$pid-nornd-old.key.reenc
+			mv $ODIR/$pid-nornd-old.key.reenc $ODIR/$pid-nornd-old.key
+
+			LD_PRELOAD=$PWDP/getpidbin/getpid$ARCH.so LD_LIBRARY_PATH=$PWDP/dwk-$ARCH-lenny/ \
+				HOME=/dev/null dwk-$ARCH-lenny/openssl ecparam -name $curve -genkey -noout \
+				>$ODIR/$pid-nornd-new.key
+			openssl ec -in $ODIR/$pid-nornd-new.key -out $ODIR/$pid-nornd-new.key.reenc
+			mv $ODIR/$pid-nornd-new.key.reenc $ODIR/$pid-nornd-new.key
+
+			LD_PRELOAD=$PWDP/getpidbin/getpid$ARCH.so LD_LIBRARY_PATH=$PWDP/dwk-$ARCH-lenny/ \
+				HOME=$DOTRNDHOME dwk-$ARCH-lenny/openssl ecparam -name $curve -genkey -noout \
+				>$ODIR/$pid-rnd.key
+			openssl ec -in $ODIR/$pid-rnd.key -out $ODIR/$pid-rnd.key.reenc
+			mv $ODIR/$pid-rnd.key.reenc $ODIR/$pid-rnd.key
+
+		done
+	done
+fi
 
 for bits in $ALLBITS; do
 
@@ -53,7 +86,6 @@ for bits in $ALLBITS; do
 	fi
 
 	if [ $DOSSH -eq 1 ] && [ $bits -ge 768 ]; then
-
 
 		ODIR=o/rsa$bits/ssh/$ADIR/
 		mkdir -p $ODIR
